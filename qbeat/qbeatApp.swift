@@ -9,9 +9,13 @@ import SwiftUI
 
 @main
 struct qbeatApp: App {
+    private let container = DependencyContainer()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppCoordinatorView(
+                coordinator: AppCoordinator(container: container)
+            )
         }
     }
 }
