@@ -1,5 +1,5 @@
 //
-//  LibraryViewModel.swift
+//  SongsViewModel.swift
 //  qbeat
 //
 
@@ -7,7 +7,7 @@ import Foundation
 import Combine
 
 @MainActor
-final class LibraryViewModel: ObservableObject {
+final class SongsViewModel: ObservableObject {
 
     @Published var searchText = ""
     @Published var showFileImporter = false
@@ -15,20 +15,17 @@ final class LibraryViewModel: ObservableObject {
 
     private let libraryManager: LibraryManager
     private let playerService: AudioPlayerService
-    let artworkCache: ArtworkCacheService
-    private let coordinator: LibraryCoordinator
+    private let artworkCache: ArtworkCacheService
     private var cancellables = Set<AnyCancellable>()
 
     init(
         libraryManager: LibraryManager,
         playerService: AudioPlayerService,
-        artworkCache: ArtworkCacheService,
-        coordinator: LibraryCoordinator
+        artworkCache: ArtworkCacheService
     ) {
         self.libraryManager = libraryManager
         self.playerService = playerService
         self.artworkCache = artworkCache
-        self.coordinator = coordinator
         bindLibrary()
     }
 
@@ -62,7 +59,6 @@ final class LibraryViewModel: ObservableObject {
 
     func selectTrack(_ track: TrackModel) {
         playerService.play(track: track, queue: tracks)
-        coordinator.openNowPlaying()
     }
 
     func importFromFiles() {
@@ -74,16 +70,9 @@ final class LibraryViewModel: ObservableObject {
         try? await libraryManager.importFiles(urls: urls)
     }
 
-    // MARK: - Player State (for mini player)
+    // MARK: - Artwork
 
-    var currentTrack: TrackModel? { playerService.currentTrack }
-    var isPlaying: Bool { playerService.playbackState == .playing }
-
-    func togglePlayPause() {
-        playerService.togglePlayPause()
-    }
-
-    func openNowPlaying() {
-        coordinator.openNowPlaying()
+    func artwork(for track: TrackModel) async -> Data? {
+        await artworkCache.artwork(for: track)
     }
 }

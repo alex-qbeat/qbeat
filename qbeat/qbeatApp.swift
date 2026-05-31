@@ -13,9 +13,7 @@ struct qbeatApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppCoordinatorView(
-                coordinator: AppCoordinator(container: container)
-            )
+            AppCoordinator(container: container).makeView()
         }
     }
 }

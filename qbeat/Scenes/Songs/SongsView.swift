@@ -1,48 +1,42 @@
 //
-//  LibraryView.swift
+//  SongsView.swift
 //  qbeat
 //
 
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct LibraryView: View {
-    @StateObject var viewModel: LibraryViewModel
+struct SongsView: View {
+    @StateObject var viewModel: SongsViewModel
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            trackList
-
-            if viewModel.currentTrack != nil {
-                miniPlayer
-            }
-        }
-        .navigationTitle("Library")
-        .searchable(text: $viewModel.searchText, prompt: "Search tracks")
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.importFromFiles()
-                } label: {
-                    Image(systemName: "plus")
+        trackList
+            .navigationTitle("Songs")
+            .searchable(text: $viewModel.searchText, prompt: "Search tracks")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        viewModel.importFromFiles()
+                    } label: {
+                        Image(systemName: "plus")
+                    }
                 }
             }
-        }
-        .task {
-            await viewModel.loadLibrary()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            Task { await viewModel.syncOnForeground() }
-        }
-        .fileImporter(
-            isPresented: $viewModel.showFileImporter,
-            allowedContentTypes: [.audio],
-            allowsMultipleSelection: true
-        ) { result in
-            if case .success(let urls) = result {
-                Task { await viewModel.handleFileSelection(urls: urls) }
+            .task {
+                await viewModel.loadLibrary()
             }
-        }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                Task { await viewModel.syncOnForeground() }
+            }
+            .fileImporter(
+                isPresented: $viewModel.showFileImporter,
+                allowedContentTypes: [.audio],
+                allowsMultipleSelection: true
+            ) { result in
+                if case .success(let urls) = result {
+                    Task { await viewModel.handleFileSelection(urls: urls) }
+                }
+            }
     }
 
     // MARK: - Track List
@@ -65,7 +59,7 @@ struct LibraryView: View {
                 .padding(.top, 80)
             } else {
                 ForEach(viewModel.tracks) { track in
-                    TrackRow(track: track, artworkCache: viewModel.artworkCache)
+                    TrackRow(track: track, loadArtwork: viewModel.artwork)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             viewModel.selectTrack(track)
@@ -76,43 +70,13 @@ struct LibraryView: View {
         .listStyle(.plain)
     }
 
-    // MARK: - Mini Player
-
-    private var miniPlayer: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(viewModel.currentTrack?.title ?? "")
-                    .font(.subheadline.bold())
-                    .lineLimit(1)
-                Text(viewModel.currentTrack?.artist ?? "Unknown Artist")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            Button {
-                viewModel.togglePlayPause()
-            } label: {
-                Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
-            }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
-        .onTapGesture {
-            viewModel.openNowPlaying()
-        }
-    }
 }
 
 // MARK: - Track Row
 
 private struct TrackRow: View {
     let track: TrackModel
-    let artworkCache: ArtworkCacheService
+    let loadArtwork: (TrackModel) async -> Data?
 
     @State private var artworkData: Data?
 
@@ -121,7 +85,7 @@ private struct TrackRow: View {
             artworkThumbnail
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                .task { await loadArtwork() }
+                .task { artworkData = await loadArtwork(track) }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
@@ -168,10 +132,6 @@ private struct TrackRow: View {
                         .font(.caption)
                 }
         }
-    }
-
-    private func loadArtwork() async {
-        artworkData = await artworkCache.artwork(for: track)
     }
 
     private func formatDuration(_ seconds: TimeInterval) -> String {

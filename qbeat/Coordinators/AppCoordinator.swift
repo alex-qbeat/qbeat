@@ -26,29 +26,30 @@ final class AppCoordinator: ObservableObject {
         container.libraryManager.markOnboardingComplete()
         currentRoute = .library
     }
+
+    @MainActor
+    func makeView() -> some View {
+        AppContentView(coordinator: self)
+    }
 }
 
-// MARK: - Root View
+// MARK: - Content View
 
-struct AppCoordinatorView: View {
+private struct AppContentView: View {
     @StateObject var coordinator: AppCoordinator
 
     var body: some View {
         Group {
             switch coordinator.currentRoute {
             case .onboarding:
-                OnboardingCoordinatorView(
-                    coordinator: OnboardingCoordinator(
-                        container: coordinator.container,
-                        onComplete: { [weak coordinator] in
-                            coordinator?.onboardingCompleted()
-                        }
-                    )
-                )
+                OnboardingCoordinator(
+                    container: coordinator.container,
+                    onComplete: { [weak coordinator] in
+                        coordinator?.onboardingCompleted()
+                    }
+                ).makeView()
             case .library:
-                LibraryCoordinatorView(
-                    coordinator: LibraryCoordinator(container: coordinator.container)
-                )
+                RootCoordinator(container: coordinator.container).makeView()
             }
         }
         .animation(.easeInOut, value: coordinator.currentRoute)

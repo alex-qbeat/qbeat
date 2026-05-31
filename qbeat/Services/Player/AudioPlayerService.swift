@@ -31,23 +31,25 @@ final class AudioPlayerService: ObservableObject {
     // MARK: - Players
 
     private var avPlayer: AVAudioPlayer?
-    private let mpPlayer = MPMusicPlayerController.applicationQueuePlayer
+    private lazy var mpPlayer = MPMusicPlayerController.applicationQueuePlayer
 
     // MARK: - Dependencies
 
     private let libraryManager: LibraryManager
     private var timeObserverTimer: Timer?
+    private var audioSessionConfigured = false
 
     // MARK: - Init
 
     init(libraryManager: LibraryManager) {
         self.libraryManager = libraryManager
-        configureAudioSession()
     }
 
     // MARK: - Audio Session
 
-    private func configureAudioSession() {
+    private func ensureAudioSession() {
+        guard !audioSessionConfigured else { return }
+        audioSessionConfigured = true
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -59,6 +61,7 @@ final class AudioPlayerService: ObservableObject {
     // MARK: - Playback Controls
 
     func play(track: TrackModel, queue: [TrackModel]? = nil) {
+        ensureAudioSession()
         if let queue {
             self.queue = queue
             currentIndex = queue.firstIndex(where: { $0.id == track.id }) ?? 0

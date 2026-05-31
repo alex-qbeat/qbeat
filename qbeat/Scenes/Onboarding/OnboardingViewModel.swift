@@ -5,11 +5,18 @@
 
 import Foundation
 import Combine
-import MediaPlayer
 
 @MainActor
 final class OnboardingViewModel: ObservableObject {
 
+    enum Step: Equatable {
+        case welcome
+        case mediaPermission
+        case fileImportOffer
+        case importing
+    }
+
+    @Published private(set) var currentStep: Step = .welcome
     @Published var mediaPermissionGranted = false
     @Published var importedTrackCount = 0
     @Published var isImporting = false
@@ -17,11 +24,11 @@ final class OnboardingViewModel: ObservableObject {
     @Published var showFileImporter = false
 
     private let libraryManager: LibraryManager
-    let coordinator: OnboardingCoordinator
+    private let onComplete: () -> Void
 
-    init(libraryManager: LibraryManager, coordinator: OnboardingCoordinator) {
+    init(libraryManager: LibraryManager, onComplete: @escaping () -> Void) {
         self.libraryManager = libraryManager
-        self.coordinator = coordinator
+        self.onComplete = onComplete
     }
 
     // MARK: - Step: Media Permission
@@ -31,13 +38,11 @@ final class OnboardingViewModel: ObservableObject {
             try await libraryManager.importMediaLibrary()
             mediaPermissionGranted = true
             importedTrackCount = libraryManager.tracks.count
-            coordinator.advanceToFileImportOffer()
+            currentStep = .fileImportOffer
         } catch {
-            // Permission denied or restricted
             mediaPermissionGranted = false
             errorMessage = error.localizedDescription
-            // Still allow moving forward to file import
-            coordinator.advanceToFileImportOffer()
+            currentStep = .fileImportOffer
         }
     }
 
@@ -48,14 +53,14 @@ final class OnboardingViewModel: ObservableObject {
     }
 
     func skipFileImport() {
-        coordinator.finish()
+        onComplete()
     }
 
     func handleFileSelection(urls: [URL]) async {
         guard !urls.isEmpty else { return }
 
         isImporting = true
-        coordinator.advanceToImporting()
+        currentStep = .importing
 
         do {
             try await libraryManager.importFiles(urls: urls)
@@ -65,6 +70,6 @@ final class OnboardingViewModel: ObservableObject {
         }
 
         isImporting = false
-        coordinator.finish()
+        onComplete()
     }
 }

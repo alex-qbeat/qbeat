@@ -49,7 +49,7 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private var stepContent: some View {
-        switch viewModel.coordinator.currentStep {
+        switch viewModel.currentStep {
         case .welcome, .mediaPermission:
             VStack(spacing: 16) {
                 Text("Access your music library to get started.")
