@@ -8,7 +8,8 @@ import AVFoundation
 import MediaPlayer
 import Combine
 
-final class AudioPlayerService: ObservableObject {
+@MainActor
+final class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     // MARK: - Playback State
 
@@ -43,6 +44,12 @@ final class AudioPlayerService: ObservableObject {
 
     init(libraryManager: LibraryManager) {
         self.libraryManager = libraryManager
+        super.init()
+        observeMediaPlayerNotifications()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     // MARK: - Audio Session
@@ -180,6 +187,7 @@ final class AudioPlayerService: ObservableObject {
 
         do {
             avPlayer = try AVAudioPlayer(contentsOf: fileURL)
+            avPlayer?.delegate = self
             avPlayer?.prepareToPlay()
             avPlayer?.play()
             playbackState = .playing
@@ -195,7 +203,10 @@ final class AudioPlayerService: ObservableObject {
     private func startTimeObserver() {
         stopTimeObserver()
         timeObserverTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            self?.updateCurrentTime()
+            guard let self else { return }
+            Task { @MainActor [weak self] in
+                self?.updateCurrentTime()
+            }
         }
     }
 
@@ -212,6 +223,46 @@ final class AudioPlayerService: ObservableObject {
             currentTime = avPlayer?.currentTime ?? 0
         case .none:
             break
+        }
+    }
+
+    // MARK: - End-of-Track Handling
+
+    /// Called when an AVAudioPlayer (file import) finishes playing.
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor [weak self] in
+            self?.handleTrackFinished()
+        }
+    }
+
+    /// Observes MPMusicPlayerController state changes for media library tracks.
+    private func observeMediaPlayerNotifications() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMPPlaybackStateChanged),
+            name: .MPMusicPlayerControllerPlaybackStateDidChange,
+            object: mpPlayer
+        )
+        mpPlayer.beginGeneratingPlaybackNotifications()
+    }
+
+    @objc private func handleMPPlaybackStateChanged() {
+        // MPMusicPlayerController fires this on various threads;
+        // check duration to currentTime ratio to determine when track naturally finished playing
+        if currentTime > 0
+            && duration - currentTime < 0.75 {
+            handleTrackFinished()
+        }
+    }
+
+    private func handleTrackFinished() {
+        stopTimeObserver()
+        // Auto-advance if there are more tracks in the queue
+        currentTime = 0
+        if !queue.isEmpty && currentIndex < queue.count - 1 {
+            nextTrack()
+        } else {
+            playbackState = .idle
         }
     }
 }

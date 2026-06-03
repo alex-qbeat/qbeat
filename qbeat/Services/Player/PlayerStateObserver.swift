@@ -56,17 +56,12 @@ final class PlayerStateObserver: ObservableObject {
         artworkData = nil
         guard let track else { return }
 
-        if let cached = artworkCache.cachedArtwork(for: track.id) {
-            artworkData = cached
-            return
-        }
-
         artworkTask = Task { [weak self] in
             guard let self else { return }
             let data = await self.artworkCache.artwork(for: track)
             guard !Task.isCancelled else { return }
             self.artworkData = data
-        }
+        } 
     }
 
     // MARK: - Controls

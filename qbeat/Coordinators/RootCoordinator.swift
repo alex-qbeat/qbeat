@@ -47,6 +47,9 @@ private struct RootContentView: View {
     var body: some View {
         NavigationView {
             RootView(
+                playlistsDestination: PlaylistsCoordinator(container: coordinator.container).makeView(),
+                artistsDestination: ArtistsCoordinator(container: coordinator.container).makeView(),
+                albumsDestination: AlbumsCoordinator(container: coordinator.container).makeView(),
                 songsDestination: SongsCoordinator(container: coordinator.container).makeView()
             )
         }

@@ -10,7 +10,10 @@ final class DependencyContainer {
     let fileImporter: FileImporter
     let libraryManager: LibraryManager
     let audioPlayerService: AudioPlayerService
+    let customArtworkStore: CustomArtworkStore
+    let iTunesArtworkService: ITunesArtworkService
     let artworkCacheService: ArtworkCacheService
+    let playlistStore: PlaylistStore
 
     init() {
         mediaLibraryImporter = MediaLibraryImporter()
@@ -20,6 +23,12 @@ final class DependencyContainer {
             fileImporter: fileImporter
         )
         audioPlayerService = AudioPlayerService(libraryManager: libraryManager)
-        artworkCacheService = ArtworkCacheService()
+        customArtworkStore = CustomArtworkStore()
+        iTunesArtworkService = ITunesArtworkService()
+        artworkCacheService = ArtworkCacheService(
+            customArtworkStore: customArtworkStore,
+            iTunesService: iTunesArtworkService
+        )
+        playlistStore = PlaylistStore()
     }
 }

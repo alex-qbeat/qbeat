@@ -5,25 +5,28 @@
 
 import SwiftUI
 
-struct RootView<SongsDestination: View>: View {
+struct RootView<PlaylistsDestination: View, ArtistsDestination: View, AlbumsDestination: View, SongsDestination: View>: View {
+    let playlistsDestination: PlaylistsDestination
+    let artistsDestination: ArtistsDestination
+    let albumsDestination: AlbumsDestination
     let songsDestination: SongsDestination
 
     var body: some View {
         List {
             NavigationLink {
-                placeholder("Playlists")
+                playlistsDestination
             } label: {
                 LibraryRow(icon: "music.note.list", title: "Playlists")
             }
 
             NavigationLink {
-                placeholder("Artists")
+                artistsDestination
             } label: {
                 LibraryRow(icon: "music.mic", title: "Artists")
             }
 
             NavigationLink {
-                placeholder("Albums")
+                albumsDestination
             } label: {
                 LibraryRow(icon: "square.stack", title: "Albums")
             }
@@ -36,14 +39,6 @@ struct RootView<SongsDestination: View>: View {
         }
         .listStyle(.plain)
         .navigationTitle("Library")
-    }
-
-    // MARK: - Placeholder
-
-    private func placeholder(_ title: String) -> some View {
-        Text("Coming Soon")
-            .foregroundColor(.secondary)
-            .navigationTitle(title)
     }
 }
 
